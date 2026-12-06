@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: sample-app/backend
+        working-directory: backend
 
     steps:
       - name: Checkout Code
@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
+          cache-dependency-path: backend/requirements.txt
 
       - name: Install Python Dependencies
         run: |
@@ -42,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: sample-app/frontend
+        working-directory: frontend
 
     steps:
       - name: Checkout Code
@@ -76,6 +77,6 @@ jobs:
       - name: Build Container Image (${{ matrix.service }})
         uses: docker/build-push-action@v5
         with:
-          context: ./sample-app/${{ matrix.service }}
+          context: ./${{ matrix.service }}
           push: false
           tags: devops-${{ matrix.service }}:test

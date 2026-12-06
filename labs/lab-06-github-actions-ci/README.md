@@ -37,6 +37,16 @@
 ก่อน Push โค้ดขึ้นคลาวด์ นิสิตควรทดสอบความพร้อมในเครื่อง Windows ก่อน:
 
 #### 1.1 ตรวจสอบฝั่ง Backend (Python FastAPI):
+
+> [!NOTE]
+> **ทำความเข้าใจ `.venv` (Python Virtual Environment):** คือกล่องจำลองสภาพแวดล้อม Python แยกเฉพาะโปรเจกต์นี้ เพื่อไม่ให้ไลบรารีที่ติดตั้ง (เช่น `fastapi`, `pytest`, `flake8`) ไปตีกับโปรเจกต์อื่นในเครื่อง Windows ของนิสิต
+>
+> **หากเปิดใช้งาน `.venv` แล้วพบข้อความแจ้งเตือน Execution Policy บน PowerShell:**  
+> ให้รันคำสั่งอนุญาตเฉพาะผู้ใช้ปัจจุบันหนึ่งครั้งก่อน แล้วจึงรัน `Activate.ps1` ใหม่อีกครั้ง:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
+
 เปิด Windows Terminal (PowerShell) ที่โฟลเดอร์ `backend`:
 ```powershell
 cd backend
@@ -63,11 +73,17 @@ docker run --rm -v ${PWD}:/app -w /app php:8.2-cli php tests/test_syntax.php
 
 ---
 
-### 2. สร้างไฟล์ GitHub Actions CI Workflow
-สร้างโฟลเดอร์และไฟล์ `.github/workflows/ci.yml` ในโฟลเดอร์โปรเจกต์หลัก:
+### 2. สร้างไฟล์ GitHub Actions CI Workflow (ออกแบบแบบค่อยเป็นค่อยไป)
+
+เพื่อให้เข้าใจโครงสร้างของ Pipeline ได้ชัดเจน เราจะแบ่งการทำงานออกเป็น 3 ระยะเชื่อมต่อกันในไฟล์ `.github/workflows/ci.yml`:
+1. **ระยะที่ 1 (Single Job พื้นฐาน):** ตรวจสอบโค้ดฝั่ง Backend (`test-backend`) ด้วย Linter (`flake8`) และ Unit Test (`pytest`)
+2. **ระยะที่ 2 (ขยายเป็น Parallel Jobs):** เพิ่ม Job ตรวจสอบฝั่ง Frontend (`test-frontend`) ให้รันขนานกับ Backend พร้อมกันเพื่อลดเวลารอ
+3. **ระยะที่ 3 (Build Verification):** เพิ่ม Job `build-verification` ที่ระบุ `needs: [test-backend, test-frontend]` เพื่อยืนยันว่า Dockerfile ของทั้งสองส่วนสามารถ Build ได้จริงหลังจากการทดสอบผ่านครบถ้วน
+
+สร้างโฟลเดอร์และไฟล์ `.github/workflows/ci.yml` ในโฟลเดอร์โปรเจกต์หลักด้วยคำสั่ง PowerShell:
 ```powershell
 cd ..
-mkdir -p .github/workflows
+New-Item -ItemType Directory -Force -Path .github/workflows
 code .github/workflows/ci.yml
 ```
 
@@ -101,6 +117,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: "pip"
+          cache-dependency-path: backend/requirements.txt
 
       - name: 3. Install Python Dependencies
         run: |
@@ -189,8 +206,8 @@ git push origin main
    git checkout -b test/simulate-ci-failure
    ```
 2. แก้ไขโค้ดให้ผิดพลาด:
-   * **ฝั่ง Frontend:** ลองใส่ Syntax Error ลงใน `frontend/src/index.php` (เช่น พิมพ์ข้อความแปลกปลอมนอกแท็ก PHP)
-   * หรือ **ฝั่ง Backend:** จงใจเปลี่ยนค่า Assertion ใน `backend/tests/test_main.py`
+   * **ฝั่ง Frontend:** ลองทำให้เกิด Syntax Error **ภายในแท็ก `<?php ... ?>`** ของไฟล์ `frontend/src/index.php` (เช่น ลบเครื่องหมายเซมิโคลอน `;` ท้ายบรรทัด `$backend_online = false;` ให้เหลือเพียง `$backend_online = false` เนื่องจากข้อความที่พิมพ์นอกแท็ก PHP จะถูกมองเป็น HTML ปกติและไม่ทำให้ `php -l` แจ้งข้อผิดพลาด)
+   * หรือ **ฝั่ง Backend:** จงใจเปลี่ยนค่า Assertion ใน `backend/tests/test_main.py` (เช่น เปลี่ยน `assert response.status_code == 200` เป็น `404`)
 3. Commit และ Push ขึ้น GitHub:
    ```powershell
    git add .
