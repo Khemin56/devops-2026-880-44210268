@@ -65,7 +65,7 @@ Repository นี้ถูกจัดทำเป็น **GitHub Template Repos
 เปิด Terminal ในโฟลเดอร์โปรเจกต์ของตนเอง แล้วเพิ่ม Remote ชี้ไปยัง Repo หลักของอาจารย์โดยตั้งชื่อว่า `upstream`:
 ```bash
 # ตรวจสอบ remote เดิม (จะมีแค่ origin ของตนเอง)
-git remote -v
+
 
 # เพิ่ม remote ต้นทางของรายวิชา
 git remote add upstream https://github.com/Boonchoo-Classroom/distech-devops-course.git
